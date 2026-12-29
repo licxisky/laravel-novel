@@ -1,72 +1,69 @@
-<p align="center"><img src="https://res.cloudinary.com/dtfbvvkyp/image/upload/v1566331377/laravel-logolockup-cmyk-red.svg" width="400"></p>
+# Laravel 小说网页下载工具
 
-<p align="center">
-<a href="https://travis-ci.org/laravel/framework"><img src="https://travis-ci.org/laravel/framework.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://poser.pugx.org/laravel/framework/d/total.svg" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://poser.pugx.org/laravel/framework/v/stable.svg" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://poser.pugx.org/laravel/framework/license.svg" alt="License"></a>
-</p>
+本项目使用 Laravel 13。通过命令行按编号抓取网页，保存原始 HTML。下载命令可独立运行，无需配置数据库或构建前端。
 
-## About Laravel
+## 本地启动
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+需要 PHP 8.3 或更高的 8.x 版本和 Composer 2。先运行 `php -v` 和 `composer --version` 确认版本。若 Apple 芯片的 Mac 同时安装了多个 Homebrew PHP 版本，可在当前终端优先使用新版。
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+```sh
+export PATH="/opt/homebrew/opt/php/bin:/opt/homebrew/bin:$PATH"
+```
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+在项目根目录安装依赖并查看命令帮助。已有本地配置时保留原应用密钥。
 
-## Learning Laravel
+```sh
+composer install
+if [ ! -f .env ]; then
+    cp .env.example .env
+    php artisan key:generate
+fi
+php artisan help novel:get
+```
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+新环境默认使用 SQLite、文件缓存、文件会话和同步队列。若要使用用户表，在新环境执行 `php artisan migrate` 并按提示创建数据库。已有数据库继续使用原连接配置和原迁移记录，无需重建表。
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains over 1500 video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+运行 `php artisan serve` 后打开 <http://localhost:8000> 查看欢迎页。
 
-## Laravel Sponsors
+## 下载网页
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the Laravel [Patreon page](https://patreon.com/taylorotwell).
+```sh
+php artisan novel:get <基础网址> <起始编号> <结束编号> <步长>
+php artisan novel:analyse <基础网址> <起始编号> <结束编号> <步长>
+```
 
-- **[Vehikl](https://vehikl.com/)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Cubet Techno Labs](https://cubettech.com)**
-- **[Cyber-Duck](https://cyber-duck.co.uk)**
-- **[British Software Development](https://www.britishsoftware.co)**
-- **[Webdock, Fast VPS Hosting](https://www.webdock.io/en)**
-- **[DevSquad](https://devsquad.com)**
-- [UserInsights](https://userinsights.com)
-- [Fragrantica](https://www.fragrantica.com)
-- [SOFTonSOFA](https://softonsofa.com/)
-- [User10](https://user10.com)
-- [Soumettre.fr](https://soumettre.fr/)
-- [CodeBrisk](https://codebrisk.com)
-- [1Forge](https://1forge.com)
-- [TECPRESSO](https://tecpresso.co.jp/)
-- [Runtime Converter](http://runtimeconverter.com/)
-- [WebL'Agence](https://weblagence.com/)
-- [Invoice Ninja](https://www.invoiceninja.com)
-- [iMi digital](https://www.imi-digital.de/)
-- [Earthlink](https://www.earthlink.ro/)
-- [Steadfast Collective](https://steadfastcollective.com/)
-- [We Are The Robots Inc.](https://watr.mx/)
-- [Understand.io](https://www.understand.io/)
-- [Abdel Elrafa](https://abdelelrafa.com)
-- [Hyper Host](https://hyper.host)
+默认基础网址为 `https://www.qu.la/book/` ，其余三个参数默认为 1。仅访问有权下载的网站。**步长必须为正整数**，否则循环可能无法结束。
 
-## Contributing
+例如，若本机的 8080 端口提供了编号为 999 和 1001 的网页，可运行以下命令。
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+```sh
+php artisan novel:get http://127.0.0.1:8080/book/ 999 1001 2
+```
 
-## Security Vulnerabilities
+程序依次请求这两个编号，并将内容保存到以下位置。
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+```text
+storage/app/novel/127.0.0.1/0/999.html
+storage/app/novel/127.0.0.1/1/1001.html
+```
 
-## License
+下载成功会覆盖相同路径的文件。请求失败会中断当前批次。迁移后仍沿用原来的存储目录，旧网页无需搬移。`novel:analyse` 目前只计算文件路径，尚未解析内容。
 
-The Laravel framework is open-source software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+## 验证与构建
+
+```sh
+vendor/bin/phpunit
+vendor/bin/pint --test
+```
+
+下载测试使用模拟网页和独立的测试目录。前端使用 Vite，开发环境可使用 Node.js 24 和 npm。
+
+```sh
+npm ci
+npm run dev     # 构建一次
+npm run watch   # 监听变更
+npm run hot     # 启动开发服务器
+npm run build   # 生产构建，也支持 npm run prod
+```
+
+构建产物位于 `public/build/` 目录。请勿提交本地配置、数据库、下载内容或构建产物。

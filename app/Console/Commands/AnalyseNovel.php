@@ -2,50 +2,25 @@
 
 namespace App\Console\Commands;
 
-use GuzzleHttp\Psr7\Response;
+use Illuminate\Console\Attributes\Description;
+use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\Storage;
 
+#[Signature('novel:analyse {url=https://www.qu.la/book/} {start=1} {stop=1} {skip=1}')]
+#[Description('计算小说网页的存储路径（尚未解析网页）')]
 class AnalyseNovel extends Command
 {
-    /**
-     * The name and signature of the console command.
-     *
-     * @var string
-     */
-    protected $signature = 'novel:analyse {url=https://www.qu.la/book/} {start=1} {stop=1} {skip=1}';
-
-    /**
-     * The console command description.
-     *
-     * @var string
-     */
-    protected $description = 'Command description';
-
-    /**
-     * Create a new command instance.
-     *
-     * @return void
-     */
-    public function __construct()
-    {
-        parent::__construct();
-    }
-
-    /**
-     * Execute the console command.
-     *
-     * @return mixed
-     */
-    public function handle()
+    public function handle(): int
     {
         $host = parse_url($this->argument('url'), PHP_URL_HOST);
-        $start = intval($this->argument('start'));
-        $stop = intval($this->argument('stop'));
-        $skip = intval($this->argument('skip'));
+        $start = (int) $this->argument('start');
+        $stop = (int) $this->argument('stop');
+        $skip = (int) $this->argument('skip');
 
         for ($i = $start; $i <= $stop; $i += $skip) {
-            $path = 'novel/' . $host  .'/' . intval($i / 1000) . '/' . $i . '.html';
+            $path = 'novel/'.$host.'/'.intdiv($i, 1000).'/'.$i.'.html';
         }
+
+        return self::SUCCESS;
     }
 }
