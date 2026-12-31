@@ -1,0 +1,84 @@
+{
+    "name": "舒悦示例站",
+    "origin": "http://127.0.0.1:8011",
+    "rules": {
+        "store": [
+            {
+                "name": "原创短篇",
+                "path": "/latest"
+            }
+        ],
+        "search": "/search?q={q}",
+        "charset": "UTF-8",
+        "search_charset": "UTF-8",
+        "book_link": [
+            "<article><a href=\"",
+            "\">"
+        ],
+        "book_title": [
+            "\">",
+            "</a>"
+        ],
+        "author": [
+            "<em>",
+            "</em>"
+        ],
+        "category": [
+            "<small>",
+            "</small>"
+        ],
+        "listing": {
+            "status": [
+                "<s>",
+                "</s>"
+            ],
+            "intro": [
+                "<p>",
+                "</p>"
+            ]
+        },
+        "details": {
+            "title": [
+                "<h1>",
+                "</h1>"
+            ],
+            "author": [
+                "<em>",
+                "</em>"
+            ],
+            "category": [
+                "<small>",
+                "</small>"
+            ],
+            "words": [
+                "<w>",
+                "</w>"
+            ],
+            "status": [
+                "<s>",
+                "</s>"
+            ],
+            "intro": [
+                "<p>",
+                "</p>"
+            ]
+        },
+        "chapter_link": [
+            "<a href=\"",
+            "\">"
+        ],
+        "chapter_title": [
+            "\">",
+            "</a>"
+        ],
+        "content_title": [
+            "<h1>",
+            "</h1>"
+        ],
+        "content": [
+            "<main>",
+            "</main>"
+        ],
+        "preload": false
+    }
+}

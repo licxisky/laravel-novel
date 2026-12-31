@@ -1,0 +1,110 @@
+{
+    "name": "笔趣阁",
+    "origin": "https://www.bqquge.org",
+    "rules": {
+        "store": [
+            {
+                "name": "排行榜",
+                "path": "/paihang"
+            },
+            {
+                "name": "连载",
+                "path": "/lianzai"
+            },
+            {
+                "name": "完结",
+                "path": "/wanjie"
+            }
+        ],
+        "search": "/so/{q}",
+        "search_charset": "UTF-8",
+        "charset": "UTF-8",
+        "book_link": [
+            "<div class=\"item\"><a href=\"",
+            "\">"
+        ],
+        "book_title": [
+            "<a href=\"{url}\">",
+            "</a>"
+        ],
+        "author": [
+            "作者：",
+            "</a>"
+        ],
+        "category": [
+            "</span><span>",
+            "</span>"
+        ],
+        "cover": [
+            "src=\"",
+            "\""
+        ],
+        "chapter_scope": [
+            "<div id=\"list\"",
+            "</div>"
+        ],
+        "chapter_link": [
+            "<a href=\"",
+            "\">"
+        ],
+        "chapter_title": [
+            "\">",
+            "</a>"
+        ],
+        "content": [
+            "</h1>",
+            "</div>"
+        ],
+        "next_page": {
+            "label": "下一页",
+            "suffix": "-{page}"
+        },
+        "preload": false,
+        "list_next": "下一页",
+        "listing": {
+            "status": [
+                "<span>",
+                "</span>"
+            ],
+            "latest": [
+                "<ul><li>",
+                "</li>"
+            ]
+        },
+        "details": {
+            "title": [
+                "<h1>",
+                "</h1>"
+            ],
+            "author": [
+                "作者：",
+                "</a>"
+            ],
+            "category": [
+                "类别：",
+                "</p>"
+            ],
+            "intro": [
+                "<div class=\"des\">",
+                "</div>"
+            ],
+            "status": [
+                "状态：",
+                "</p>"
+            ],
+            "words": [
+                "字数：",
+                "</p>"
+            ],
+            "published_at": [
+                "更新：",
+                "</p>"
+            ]
+        },
+        "interval_ms": 1500,
+        "content_title": [
+            "<h1>",
+            "</h1>"
+        ]
+    }
+}

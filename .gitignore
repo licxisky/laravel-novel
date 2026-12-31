@@ -17,3 +17,8 @@ Homestead.yaml
 npm-debug.log
 yarn-error.log
 .idea
+/output/
+/.playwright-cli/
+/database/*.sqlite-*
+/shuyue
+*.worker.lock

@@ -1,0 +1,51 @@
+{{define "book"}}
+{{$b:=.b}}<a class="back-link crumb" href="/{{if $b.rules}}?source={{$b.book_source_id}}{{end}}">{{template "icon" "left"}}返回书城</a>
+<section class="book-info">{{template "cover" $b}}<div><h1>{{$b.title}}</h1>
+<div class="meta"><a href="/?q={{$b.author}}">{{$b.author}} 著</a><b>·</b>{{$b.category}}<b>·</b>{{if or (eq (short $b.url 8) "https://") (eq (short $b.url 7) "http://")}}<a href="{{$b.url}}" target="_blank" rel="noreferrer">{{$b.source}} ↗</a>{{else}}{{$b.source}}{{end}}</div>
+<div class="facts">{{$b.edition}} {{$b.status}} {{if $b.words}}· {{$b.words}} 字{{end}} {{$b.tags}} {{short $b.published_at 10}}</div>
+{{if $b.checked_at}}<div class="facts">目录检查　{{short $b.checked_at 16}}</div>{{end}}
+{{if $b.latest}}<div class="facts">最新章节　{{$b.latest}}</div>{{end}}
+<p>{{$b.intro}}</p><div class="actions">
+{{if $b.start}}<a class="button" href="/read/{{$b.start}}">{{template "icon" "book"}}{{if $b.chapter_id}}继续阅读{{else}}开始阅读{{end}}</a>{{end}}
+{{template "save" .}}
+{{if and $b.missing .pending}}<span class="muted" data-cache="/books/{{$b.id}}/cache">正在缓存，剩余 {{$b.missing}} 章</span>
+{{else if $b.missing}}<form method="post" action="/books/{{$b.id}}/cache">{{template "token" $}}<button class="back-link">{{template "icon" "download"}}缓存全本（剩 {{$b.missing}} 章）</button></form>
+{{else if $b.start}}<a class="back-link" href="/download/{{$b.id}}">{{template "icon" "download"}}下载 TXT</a>{{end}}
+</div></div></section>
+{{if $b.owner_id}}<details class="panel"><summary>此书仅你可见</summary><form method="post" action="/private/{{$b.id}}">{{template "token" $}}<input type="hidden" name="_method" value="DELETE"><button>确认永久删除本书和阅读记录</button></form></details>
+{{else if .admin}}<details class="panel"><summary>管理作品 #{{$b.id}}</summary>
+<form method="post" class="controls" action="/books/{{$b.id}}/metadata">{{template "token" $}}
+<input name="aliases" value="{{$b.aliases}}" placeholder="别名"><input name="tags" value="{{$b.tags}}" placeholder="标签"><input name="edition" value="{{$b.edition}}" placeholder="版本说明"><input name="pair" type="number" placeholder="合并到作品编号">
+<label><input type="checkbox" name="split" value="1">解除关联</label><button class="button">保存</button></form></details>{{end}}
+{{template "versions" .}}
+<div class="controls"><a class="text-button" href="/lists">书友书单</a>
+{{if .lists}}<form method="post" action="/books/{{$b.id}}/lists">{{template "token" $}}<select name="list">{{range .lists}}<option value="{{.id}}">{{.name}}</option>{{end}}</select><button>添加到书单</button></form>{{end}}</div>
+{{template "comments" .}}
+<div class="section-heading"><h2>章节目录 <small>共 {{$b.chapters}} 章</small></h2>
+{{if $b.rules}}<form method="post" action="/books/{{$b.id}}/refresh">{{template "token" $}}<button class="back-link">{{template "icon" "refresh"}}更新目录</button></form>{{end}}</div>
+{{if or .warning $b.sync_error}}<p class="notice">{{or .warning $b.sync_error}}</p>{{end}}
+{{if .bad}}<details open class="panel"><summary>有章节未能下载</summary>
+{{range .bad}}<form method="post" action="/read/{{.id}}/refresh">{{template "token" $}}{{.title}} · {{.fetch_error}} <button class="text-button">重试本章</button></form>{{end}}
+<form method="post" action="/books/{{$b.id}}/cache">{{template "token" $}}<button class="button" name="failed" value="1">只补失败章节</button></form></details>{{end}}
+{{template "find" .}}
+{{if .related}}<div class="section-heading"><h2>作者与同类作品</h2></div><div class="controls">{{range .related}}<a class="button secondary" href="/books/{{.id}}">{{.title}} · {{.author}}</a>{{end}}</div>{{end}}
+{{end}}
+{{define "find"}}<form class="directory-search actions" action="/books/{{.b.id}}/directory" data-page="{{or .startPage 1}}">
+<input type="search" name="find" placeholder="搜索章名或输入章号" maxlength="80"><label><input type="checkbox" name="reverse" value="1">倒序</label>
+<button class="text-button">查找</button></form><div class="directory-results" aria-live="polite">{{if not .c}}{{template "directory" .}}{{end}}</div>{{end}}
+{{define "directory"}}<div class="chapter-grid">{{$volume:=""}}{{range .chapters}}{{if and .volume (ne .volume $volume)}}<h3 class="volume">{{.volume}}</h3>{{$volume = .volume}}{{end}}
+<a {{if eq .id $.b.chapter_id}}class="current"{{end}} href="/read/{{.id}}"><span>{{.position}}</span>{{.title}}</a>{{else}}<p class="muted">没有找到对应章节</p>{{end}}</div>{{template "pages" .}}{{end}}
+{{define "versions"}}{{if .others}}<details class="panel"><summary>切换书源 · 当前使用 {{.b.source}}</summary>
+{{range .others}}<div class="controls"><a class="text-button" href="/books/{{.id}}">{{.source}} · {{or .edition .title}}</a> 共 {{.chapters}} 章 · 待缓存 {{.missing}} 章　{{.latest}} {{short .checked_at 16}}
+{{if $.b.chapter_id}}<form method="post" action="/switch/{{$.b.chapter_id}}/{{.id}}">{{template "token" $}}<button class="text-button">换源续读</button></form>{{end}}</div>{{end}}</details>{{end}}{{end}}
+{{define "report"}}<details class="facts"><summary>{{if eq .kind "chapter"}}反馈缺章、错章或乱码{{else}}举报{{end}}</summary>
+<form method="post" action="/feedback" class="controls">{{template "token" $}}<input type="hidden" name="type" value="{{.kind}}"><input type="hidden" name="id" value="{{.id}}"><input name="reason" required maxlength="240" placeholder="请说明具体问题"><button>提交</button></form></details>{{end}}
+{{define "comments"}}{{if not .b.owner_id}}
+<details class="panel" id="comments" {{if or .before .after}}open{{end}}><summary>{{if .c}}本章讨论{{else}}评分与书评{{end}} · {{.stats.n}} 条 {{if .stats.avg}}{{.stats.avg}} / 5 分{{end}}</summary>
+{{if .uid}}<form method="post" action="/comments/{{.b.id}}{{if .c}}/{{.c.id}}{{end}}" class="controls">{{template "token" $}}
+{{if not .c}}<select name="rating"><option value="">不打分</option>{{range 5}}<option value="{{inc .}}">{{inc .}} 分</option>{{end}}</select>{{end}}
+<textarea name="body" placeholder="说说你的想法" required maxlength="1000"></textarea><button class="button">发表</button></form>
+{{else}}<button class="text-button" data-modal="account">登录后参与</button>{{end}}
+{{range .comments}}<p class="facts">读者 {{.user_id}} · {{.created_at}} {{if .rating}}{{.rating}} 分{{end}}</p><p>{{.body}}</p>
+{{if eq .user_id $.uid}}<form method="post" action="/comments/{{.id}}">{{template "token" $}}<input type="hidden" name="_method" value="DELETE"><button class="text-button">删除</button></form>{{else}}{{template "report" (dict "kind" "comment" "id" .id "csrf" $.csrf)}}{{end}}{{end}}
+{{if .before}}<a href="?comments={{.before}}#comments">上一页</a>{{end}} {{if .after}}<a href="?comments={{.after}}#comments">下一页</a>{{end}}</details>{{end}}{{end}}

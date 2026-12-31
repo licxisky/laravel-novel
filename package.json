@@ -13,7 +13,6 @@
     },
     "devDependencies": {
         "axios": "^1.12",
-        "laravel-vite-plugin": "^3.1",
         "lodash": "^4.17.21",
         "sass": "^1.80",
         "vite": "^8.0"

@@ -1,0 +1,34 @@
+{{define "shelf"}}
+<div class="section-heading"><h2>{{.title}} <small>{{.total}} 本</small></h2>
+{{if .history}}<div class="actions"><a class="back-link" href="/history/search">{{template "icon" "search"}}搜索历史</a><button class="back-link" data-modal="history-import">{{template "icon" "upload"}}导入</button><a class="back-link" href="/history/export">{{template "icon" "download"}}导出</a></div>
+<dialog id="history-import">{{template "close" .}}<h2>导入阅读历史</h2><p>支持 JSON 和旧版 .history 文件，最多 2 MB。</p><form method="post" action="/history/import" enctype="multipart/form-data">{{template "token" $}}<input type="file" name="history" required><button class="button">导入记录</button></form></dialog>{{end}}</div>
+{{if not .history}}<form class="controls"><select name="folder"><option value="">全部分组</option>{{range .folders}}<option {{if eq $.q.folder .folder}}selected{{end}}>{{.folder}}</option>{{end}}</select>
+<select name="sort"><option value="">最近加入</option><option value="latest" {{if eq .q.sort "latest"}}selected{{end}}>最近更新</option><option value="read" {{if eq .q.sort "read"}}selected{{end}}>最近阅读</option></select>
+<label><input type="checkbox" name="following" value="1" {{if .q.following}}checked{{end}}>只看追更</label><button class="text-button">筛选</button></form>{{end}}
+<div class="records">{{range .records}}
+<article class="record"><a href="/books/{{.id}}">{{template "cover" .}}</a><div>
+<a href="/books/{{.id}}"><h3>{{.title}}</h3></a><div class="meta">{{.author}} · {{.category}}</div>
+{{if not $.history}}<div class="facts">{{or .folder "未分组"}} · 未读 {{.unread}} 章
+{{if .latest}}<br>最新　{{.latest}}{{end}}{{if .checked_at}}<br>上次检查　{{short .checked_at 16}}{{end}} {{.sync_error}}</div>
+<details><summary class="text-button">{{if .following}}已追更{{else}}未追更{{end}} · 设置</summary>
+<form method="post" action="/books/{{.id}}/follow" class="controls">{{template "token" $}}<input type="hidden" name="_method" value="PUT">
+<input name="folder" value="{{.folder}}" size="10" placeholder="输入分组"><label><input type="checkbox" value="1" name="following" {{if .following}}checked{{end}}>追更</label><button>保存</button></form></details>{{end}}
+{{if .chapter_id}}<p>第 {{.position}} 章 · {{.chapter}}</p><a class="text-button" href="/read/{{.chapter_id}}">继续阅读 {{template "icon" "right"}}</a>
+{{else}}<p>还未阅读</p><a class="text-button" href="/books/{{.id}}">查看目录 {{template "icon" "right"}}</a>{{end}}</div>
+{{if $.history}}<form method="post" class="remove" action="/history/{{.id}}">{{template "token" $}}<input type="hidden" name="_method" value="DELETE"><button title="删除记录">{{template "icon" "trash"}}</button></form><time>{{short .read_at 16}}</time>
+{{else}}<form method="post" class="remove" action="/books/{{.id}}/shelf">{{template "token" $}}<button title="移出书架">{{template "icon" "trash"}}</button></form>{{end}}</article>
+{{else}}<div class="empty">{{template "icon" "book"}}<h3>{{if .history}}还没有阅读记录{{else}}书架上还没有书{{end}}</h3><a class="button" href="/">去书城看看</a></div>{{end}}</div>{{template "pages" .}}{{end}}
+{{define "searches"}}<div class="section-heading"><h2>搜索历史</h2></div>
+{{range .searches}}<div class="controls"><a href="/?q={{.term}}&source={{.book_source_id}}">{{.term}} · {{or .source "本地书库"}}</a> {{.searched_at}}<form method="post" action="/search/{{.id}}">{{template "token" $}}<input type="hidden" name="_method" value="DELETE"><button>{{template "icon" "trash"}}</button></form></div>{{else}}还没有搜索记录{{end}}{{end}}
+{{define "personal"}}
+<div class="section-heading"><h2>我的阅读</h2><div class="actions">{{if .uid}}<a class="back-link" href="/author">创作中心</a>{{end}}<a class="text-button" href="/lists">书友书单</a><a href="/history">查看历史</a></div></div>
+<div class="records"><section class="panel"><h3>已读 {{.count}} 本</h3>
+<p>最近 30 天阅读 {{.active}} 天 · 约 {{.minutes}} 分钟</p><div class="activity">{{range .days}}<span {{if .seconds}}class="active"{{end}} title="{{.date}}　{{.seconds}} 秒"></span>{{end}}</div>
+<small class="facts">仅统计阅读页在前台且近期有操作或正在朗读的时段，每半分钟记录一次。</small></section>
+<section class="panel"><h3>私人藏书</h3>
+{{if .uid}}<form method="post" class="controls" action="/import" enctype="multipart/form-data">{{template "token" $}}<input name="book" type="file" accept=".txt,.epub" required><button class="text-button">导入书架</button></form><small>支持 TXT 和未加密的文字版 EPUB，最多 10 MB。</small>
+{{else}}<p>登录后可导入自己的 TXT 和 EPUB，内容仅自己可见。</p><button class="button secondary" data-modal="account">登录或注册</button>{{end}}</section></div>
+<div class="section-heading"><h2>我的书签与批注 <small>{{.total}} 条</small></h2></div>
+{{range .marks}}<article class="panel"><a class="text-button" href="/read/{{.chapter_id}}?mark={{.id}}">{{.book}} · {{.title}}　{{.percent}}%</a><p>{{.note}}</p><form method="post" action="/marks/{{.id}}" class="facts">{{template "token" $}}<input type="hidden" name="_method" value="DELETE"> {{.created_at}}　<button>删除书签</button></form></article>
+{{else}}<p class="facts">在阅读页打开「工具」，就能保存位置和私人批注。</p>{{end}}{{template "pages" .}}
+<div class="section-heading"><h2>为你推荐</h2></div><p class="facts">根据最近阅读的作者、分类和标签推荐，记录较少时展示新书。</p>{{template "tiles" .}}{{end}}

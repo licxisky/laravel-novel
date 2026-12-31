@@ -1,0 +1,36 @@
+{{define "sources"}}
+<div class="section-heading"><h2>书源 <small>{{len .sources}} 个</small></h2>{{if .admin}}<a href="/manage" class="button secondary">采集管理</a>{{end}}</div>
+<p class="muted">选择书源后，可在该站点内搜索。书城默认搜索所有已收录的书。</p>
+<div class="sources">{{range .sources}}<article>{{template "icon" "source"}}<div><h3>{{.name}}</h3><p>{{if .rules}}{{.origin}}{{else}}本地书库{{end}} · {{.books}} 本</p>{{if .last_check}}<p>{{.last_check}} · {{or .last_error "连接正常"}}</p>{{end}}</div>
+{{if .enabled}}<a class="button secondary" href="/?source={{.id}}">{{if .rules}}进入书城{{else}}进入书源{{end}}{{template "icon" "right"}}</a>{{else}}已停用{{end}}
+{{if and $.admin .rules}}<button class="text-button" data-modal="edit-{{.id}}">编辑规则</button>
+<dialog id="edit-{{.id}}" class="edit-rules">{{template "close" .}}<h2>编辑规则</h2><p>请求仅限 {{.origin}} 域名下的页面。</p>
+<form method="post" action="/sources/{{.id}}">{{template "token" $}}<input type="hidden" name="_method" value="PUT">
+<label>书源名称<input name="name" value="{{.name}}" required></label>
+<label>网页提取规则<textarea name="rules" required rows="14">{{.rules}}</textarea></label>
+<label><input type="checkbox" name="enabled" value="1" {{if .enabled}}checked{{end}}>启用此书源</label>
+<label>试读关键词<input name="sample" placeholder="输入可查到的书名"></label>
+<button class="button secondary" formaction="/manage/preview/{{.id}}">试读规则</button><button class="button">保存规则</button></form></dialog>{{end}}</article>{{end}}</div>
+<details class="source-help"><summary>如何添加其他书源？</summary><p>通过服务器命令行导入可信的书源规则。</p><code>go run . novel:source RULE.rule</code></details>{{end}}
+{{define "manage"}}
+<div class="section-heading"><h2>采集管理</h2><a class="text-button" href="/sources">编辑与试读规则</a></div>
+<div data-scan-progress>{{template "progress" .}}</div>
+<h3 id="scan-settings">按书源设置扫描</h3>
+<p class="facts">仅在有权采集的站点启用。每日上限包含访问规则、书城、目录和正文请求。手动操作与读者访问不占自动扫描额度。</p>
+{{range .sources}}{{if .rules}}<section class="panel"><h3>{{.name}}</h3>
+{{if .preview}}<p>最近试读　{{.preview}}</p>{{end}}
+{{template "scan-settings" (dict "src" . "csrf" $.csrf)}}
+<details><summary>手动同步目录</summary>
+<form method="post" class="controls" action="/manage/collect">{{template "token" $}}<input type="hidden" name="source" value="{{.id}}">
+<select name="mode"><option value="urls">书籍链接</option><option value="search">书名或作者</option><option value="store">书城栏目</option></select>
+<label>栏目序号<input name="channel" type="number" value="0" min="0" max="19"></label>
+<textarea name="input" rows="2" placeholder="每行一个站内书籍链接，或填写搜索词。每次最多十本。"></textarea><button class="button secondary">同步目录</button></form></details></section>{{end}}{{end}}
+<section class="panel"><h3>读者反馈</h3>
+{{range .reports}}<form method="post" class="controls" action="/moderate/{{.id}}">{{template "token" $}}{{if .chapter_id}}<a href="/read/{{.chapter_id}}">查看章节</a>{{else}}{{.body}} {{.name}}<button name="hide" value="1">隐藏并处理</button>{{end}} · {{.reason}}<button>标记已处理</button></form>{{else}}暂无待处理反馈{{end}}</section>
+<section class="panel"><h3>投稿审核</h3>
+{{range .reviews}}<details><summary>{{.title}} · {{.heading}} · {{.author}} · {{if .complete}}完结{{else}}连载{{end}}</summary>
+<p>{{.intro}}</p><p style="white-space:pre-line">{{.body}}</p>
+<form method="post" class="controls" action="/author/{{.id}}/decision">{{template "token" $}}<input name="reason" placeholder="退回时请填写原因"><button class="text-button" name="result" value="return">退回修改</button><button class="button" name="result" value="publish">审核通过并发布</button></form></details>{{else}}暂无待审核作品{{end}}</section>
+<details class="panel"><summary>历史规则</summary>{{range .versions}}<form method="post" class="controls" action="/manage/restore/{{.id}}">{{template "token" $}}{{.name}} · {{.created_at}}<button class="text-button">恢复此版本</button></form>{{end}}</details>
+<section class="panel"><h3>需要复核的短章</h3>{{range .short}}<a href="/read/{{.id}}">{{.title}}　</a>{{else}}暂无{{end}}
+<h3>至少三次未命中的书名</h3>{{range .misses}}{{.term}} × {{.hits}}　{{else}}暂无{{end}}</section>{{end}}

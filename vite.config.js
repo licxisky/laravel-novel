@@ -1,11 +1,13 @@
-import { defineConfig } from 'vite';
-import laravel from 'laravel-vite-plugin';
+import {defineConfig} from 'vite';
 
 export default defineConfig({
-    plugins: [
-        laravel({
+    publicDir: false,
+    build: {
+        outDir: 'public/build',
+        emptyOutDir: true,
+        rollupOptions: {
             input: ['resources/js/app.js', 'resources/sass/app.scss'],
-            refresh: true,
-        }),
-    ],
+            output: {entryFileNames: 'app.js', assetFileNames: '[name][extname]'},
+        },
+    },
 });

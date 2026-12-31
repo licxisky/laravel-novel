@@ -1,0 +1,62 @@
+{{define "icon"}}<svg class="icon" aria-hidden="true"><use href="#i-{{.}}"/></svg>{{end}}
+{{define "token"}}<input type="hidden" name="_token" value="{{.csrf}}">{{end}}
+{{define "close"}}<button class="close" data-close aria-label="关闭">{{template "icon" "close"}}</button>{{end}}
+{{define "header"}}
+<!doctype html><html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="csrf-token" content="{{.csrf}}"><title>{{.title}} · 舒悦阅读</title>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('shuyue-theme')||'light'}catch{}</script>
+<link rel="stylesheet" href="/build/app.css"><script type="module" src="/build/app.js"></script>
+</head><body {{if .c}}class="reading"{{end}}>
+{{template "icons.html" .}}
+<header class="header"><div class="wrap header-body">
+<a class="brand" href="/">{{template "icon" "logo"}}舒悦阅读</a>
+<nav aria-label="主导航">
+<a href="/" {{if or (eq .path "/") .b}}class="active"{{end}}>书城</a>
+<a href="/shelf" {{if eq .path "/shelf"}}class="active"{{end}}>我的书架{{if .updates}}<sup>{{.updates}}</sup>{{end}}</a>
+<a href="/history" {{if eq .path "/history"}}class="active"{{end}}>阅读历史</a>
+<a href="/sources" {{if eq .path "/sources"}}class="active"{{end}}>书源</a>
+<a href="/personal" {{if eq .path "/personal"}}class="active"{{end}}>我的</a>
+</nav>
+<section class="tools">
+<button class="icon-button mobile-search" data-modal="mobile-search" title="搜索">{{template "icon" "search"}}</button>
+<div class="searchbox"><form action="/" role="search"><button aria-label="搜索">{{template "icon" "search"}}</button>
+<input type="search" name="q" placeholder="搜索书名、作者" autocomplete="off" maxlength="80" aria-label="搜索书名、作者" value="{{.q.q}}">
+{{if .source}}<input type="hidden" name="source" value="{{.source.id}}">{{end}}<kbd>/</kbd></form>
+<div class="popover" hidden>{{template "recent" .}}</div></div>
+<button class="icon-button" data-theme-switch title="切换日间和夜间模式">{{template "icon" "moon"}}{{template "icon" "sun"}}</button>
+<button class="avatar" data-modal="account" aria-label="我的账号">{{if .user}}{{short .user.name 1}}{{else}}{{template "icon" "user"}}{{end}}</button>
+</section></div></header>
+<main class="wrap">
+{{end}}
+{{define "footer"}}</main>
+<footer class="wrap"><span>舒悦阅读</span><span>© {{.year}} 舒悦 · QNovelReader</span></footer>
+<dialog id="mobile-search">{{template "close" .}}<h2>搜索</h2>
+<form action="/" class="search-form"><input name="q" type="search" value="{{.q.q}}" placeholder="搜索书名、作者" maxlength="80" autofocus required>{{if .source}}<input type="hidden" name="source" value="{{.source.id}}">{{end}}<button class="button">搜索</button></form>
+{{template "recent" .}}</dialog>
+<dialog id="account">{{template "close" .}}
+{{if .user}}<h2>{{.user.name}}</h2><p>{{.user.email}}</p>
+<form method="post" action="/logout">{{template "token" $}}<button class="button secondary">退出登录</button></form>
+{{else}}<h2>登录舒悦</h2><p>登录后，可在不同设备上同步书架与阅读进度。</p>
+<form method="post" action="/login" class="auth-form">{{template "token" $}}
+<label>邮箱<input type="email" name="email" autocomplete="email" required></label>
+<label>密码<input type="password" name="password" placeholder="注册时至少 8 位" autocomplete="current-password" maxlength="72" required></label>
+<button class="button">登录</button><button class="text-button" formaction="/register">使用这个邮箱注册新账号</button></form>{{end}}</dialog>
+{{if .notice}}<div class="toast" role="status">{{.notice}}</div>{{end}}</body></html>{{end}}
+{{define "recent"}}<div data-suggest="/suggest"></div><div class="search-label">最近搜索<a href="/history/search">查看全部</a></div>
+{{range .recent}}<div class="search-row"><a href="/?q={{.term}}&source={{.book_source_id}}">{{template "icon" "time"}}{{.term}}</a><form method="post" action="/search/{{.id}}">{{template "token" $}}<input type="hidden" name="_method" value="DELETE"><button>{{template "icon" "close"}}</button></form></div>
+{{else}}<p class="muted">还没有搜索记录</p>{{end}}<a class="source-link" href="/sources">{{template "icon" "source"}}切换搜索书源</a>{{end}}
+{{define "cover"}}
+{{if ne .cover nil}}<span class="cover" role="img" aria-label="{{.title}} 封面" style="--sheet:url('/images/books/{{sprite .cover}}.webp');--col:{{col .cover}}%;--row:{{top .cover}}%"></span>
+{{else if .cover_url}}<span class="cover plain-cover remote-cover"><span>{{.title}}</span><img src="{{.cover_url}}" alt="{{.title}}" referrerpolicy="no-referrer" loading="lazy"></span>
+{{else}}<span class="cover plain-cover">{{.title}}</span>{{end}}{{end}}
+{{define "save"}}<form method="post" action="/books/{{.b.id}}/shelf" class="save-book">{{template "token" $}}
+<button class="button secondary">{{if .b.shelved_at}}{{template "icon" "check"}}已在书架{{else}}{{template "icon" "add"}}加入书架{{end}}</button></form>{{end}}
+{{define "pages"}}{{if or .prevPage .nextPage}}<div class="pages">
+{{if .prevPage}}<a class="button secondary" href="{{.prevPage}}">上一页</a>{{end}} {{.page}} / {{.pages}}
+{{if .nextPage}}<a class="button secondary" href="{{.nextPage}}">下一页</a>{{end}}</div>{{end}}{{end}}
+{{define "tiles"}}<div class="book-grid">{{range .books}}
+<a class="book-tile" href="/books/{{.id}}">{{template "cover" .}}
+<h3>{{.title}}</h3><div class="meta">{{.author}}<b>·</b>{{.category}}</div>
+{{if or $.source $.q.q $.q.status $.q.sort}}<div class="facts">{{.status}} {{if .words}}{{.words}} 字{{end}} {{if .work_key}}多书源{{else}}{{.source}}{{end}} {{short .published_at 10}}</div>{{end}}</a>
+{{else}}<div class="empty">{{template "icon" "book"}}<h3>没有找到相关书籍</h3><a href="/sources" class="text-button">查看书源</a></div>{{end}}</div>{{end}}

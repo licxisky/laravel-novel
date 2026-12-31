@@ -1,0 +1,29 @@
+{{define "read"}}{{$c:=.c}}{{$b:=.b}}
+<div class="read-wrap" data-progress="{{.progress}}" data-save="/read/{{$c.id}}/progress" data-pulse="/pulse/{{$c.id}}" {{if .preload}}data-preload="/read/{{$c.id}}/preload"{{end}}>
+<div class="reader-nav"><a class="back-link" href="/books/{{$b.id}}">{{template "icon" "left"}}{{$b.title}}</a><div class="actions">
+<button data-modal="directory" title="章节目录">{{template "icon" "list"}}<span>目录</span></button>
+<button data-modal="reader-tools" title="书签与朗读">工具</button>
+<button data-modal="settings" title="阅读设置">{{template "icon" "settings"}}<span>设置</span></button>
+<form method="post" action="/read/{{$c.id}}/refresh">{{template "token" $}}<button title="刷新本章">{{template "icon" "refresh"}}</button></form>
+<a href="/download/{{$b.id}}/{{$c.id}}" title="下载本章">{{template "icon" "download"}}</a></div></div>
+{{template "versions" .}}{{if $c.repaired_from}}<p class="facts">本章由 {{$c.repaired_from}} 补齐</p>{{end}}
+<article class="paper"><header><div class="meta">第 {{$c.position}} 章 <b>/</b> 共 {{$b.chapters}} 章</div><h1>{{$c.title}}</h1></header>
+<div class="prose">{{range .paras}}{{if .}}<p>{{.}}</p>{{end}}{{end}}</div>
+<div class="turn">{{if .prev}}<a rel="prev" href="/read/{{.prev.id}}">{{template "icon" "left"}}上一章</a>{{else}}<span>已是首章</span>{{end}}
+<button data-modal="directory">目录</button>{{if .next}}<a rel="next" href="/read/{{.next.id}}">下一章{{template "icon" "right"}}</a>{{else}}<a href="/books/{{$b.id}}">返回书页</a>{{end}}</div></article>
+<div class="reading-progress"></div></div>
+<div class="community">{{if not $b.owner_id}}{{template "report" (dict "kind" "chapter" "id" $c.id "csrf" .csrf)}}{{end}}{{template "comments" .}}</div>
+<dialog id="directory">{{template "close" .}}<h2>章节目录</h2>{{template "find" .}}</dialog>
+<dialog id="reader-tools">{{template "close" .}}<h2>书签与朗读</h2>
+<form method="post" action="/marks/{{$c.id}}" class="controls">{{template "token" $}}
+<input type="hidden" name="progress" id="mark-position" value="{{.progress}}"><textarea name="note" rows="3" maxlength="1000" placeholder="写下私人批注，也可以只保存位置"></textarea>
+<button class="button">保存书签</button><a class="text-button" href="/personal">全部书签</a></form>
+<div class="controls" id="speech">
+<select id="speed"><option value="0.75">0.75 倍速</option><option value="1" selected>1 倍速</option><option value="1.25">1.25 倍速</option><option value="1.5">1.5 倍速</option><option value="2">2 倍速</option></select>
+<select id="sleep"><option value="0">本章结束停止</option><option value="5">5 分钟后停止</option><option value="15">15 分钟后停止</option><option value="30">30 分钟后停止</option><option value="60">60 分钟后停止</option></select>
+<button id="play" class="text-button">从当前段朗读</button><button id="pause">暂停</button><button id="stop">停止</button><small id="voice-status"></small></div></dialog>
+<dialog id="settings">{{template "close" .}}<h2>阅读设置</h2><label>字体<select id="font"><option value="serif">宋体</option><option value="sans">黑体</option><option value="kai">楷体</option></select></label>
+<label>字号 <output id="font-value"></output><input id="size" type="range" min="16" max="32" value="20"></label>
+<label>行距<select id="spacing"><option value="1.6">紧凑</option><option value="1.95" selected>适中</option><option value="2.35">宽松</option></select></label>
+<button data-theme-switch class="button secondary">{{template "icon" "moon"}}{{template "icon" "sun"}}切换日间和夜间模式</button></dialog>
+{{end}}

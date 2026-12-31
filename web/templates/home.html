@@ -1,0 +1,36 @@
+{{define "home"}}
+{{if .features}}
+<section class="hero" aria-label="编辑推荐" style="--landscape:url('/images/yunhai.webp');--scenes:url('/images/scenes.webp')">
+{{range $i,$b:=.features}}
+<article class="scene scene-{{.cover}}" {{if $i}}hidden{{end}}><div class="hero-copy">
+<div class="eyebrow">{{template "icon" "spark"}}编辑精选<span></span></div>
+<h1><a href="/books/{{.id}}">{{.title}}</a></h1>
+<div class="byline">{{.author}} 著 <i></i> {{.category}} <i></i> {{.status}}</div>
+<p>{{.intro}}</p><div class="actions">
+<a class="button" href="/read/{{.start}}">{{template "icon" "book"}}{{if .chapter_id}}继续阅读{{else}}开始阅读{{end}}</a>
+{{template "save" (dict "b" . "csrf" $.csrf)}}</div></div></article>{{end}}
+<div class="dots">{{range $i,$b:=.features}}<button data-slide="{{$i}}" aria-label="{{.title}}" aria-pressed="{{not $i}}"></button>{{end}}</div>
+<div class="carousel-controls"><button data-step="-1" aria-label="上一本">{{template "icon" "left"}}</button><button data-step="1" aria-label="下一本">{{template "icon" "right"}}</button></div></section>{{end}}
+<section id="library">
+<div class="section-heading"><div class="actions"><h2>{{if .q.q}}“{{.q.q}}” 的搜索结果{{else if .source}}{{.source.name}}{{else}}发现好书{{end}}</h2>
+{{if not (or .source .q.q)}}{{range .sources}}{{if .rules}}<a class="store-link" href="/?source={{.id}}">{{.name}}{{template "icon" "right"}}</a>{{end}}{{end}}{{end}}</div>
+{{if or .source .q.q}}<a class="back-link" href="/">返回书城 {{template "icon" "right"}}</a>{{else}}
+<div class="filters"><a {{if not .q.category}}class="selected"{{end}} href="{{link .q "category" ""}}">全部</a>
+{{range .categories}}<a {{if eq $.q.category .category}}class="selected"{{end}} href="{{link $.q "category" .category}}">{{.category}}</a>{{end}}</div>{{end}}</div>
+{{if or .source .q.q}}
+<form action="/" class="source-search"><select name="source"><option value="">全部已收录图书</option>{{range .sources}}<option value="{{.id}}" {{if eq (s .id) (s $.q.source)}}selected{{end}}>{{.name}}</option>{{end}}</select>
+<select name="scope"><option value="local">书名与作者</option>{{range $k,$v:=dict "all" "多站搜索" "chapter" "搜章节" "content" "搜缓存正文"}}<option value="{{$k}}" {{if eq $.q.scope $k}}selected{{end}}>{{$v}}</option>{{end}}</select>
+<input name="q" value="{{.q.q}}" placeholder="搜索书名、作者"><button class="button">搜索</button></form>{{end}}
+{{if and .channels (not .q.q)}}<div class="store-nav"><div class="filters">{{range $i,$ch:=.channels}}<a href="/?source={{$.source.id}}&channel={{$i}}" {{if eq (s (or $.q.channel "0")) (s $i)}}class="selected"{{end}}>{{.Name}}</a>{{end}}</div><small>{{.total}} 本</small></div>{{end}}
+<details class="filter-drawer" {{if or .q.q .q.status .q.words .q.sort .q.tag .q.days}}open{{end}}><summary>筛选与排序</summary>
+<form class="controls" action="/#library">
+<input type="hidden" name="q" value="{{.q.q}}"><input type="hidden" name="source" value="{{.q.source}}"><input type="hidden" name="channel" value="{{.q.channel}}"><input type="hidden" name="scope" value="{{.q.scope}}"><input type="hidden" name="category" value="{{.q.category}}">
+{{range $field,$options:=dict "status" (dict "" "全部状态" "连载" "连载" "完结" "完结" "选读" "选读") "words" (dict "" "不限字数" "100000" "10 万字以上" "500000" "50 万字以上" "1000000" "100 万字以上") "days" (dict "" "不限更新" "1" "一天内更新" "7" "一周内更新" "30" "一月内更新") "sort" (dict "" "默认排序" "latest" "最近更新" "hot" "收藏最多" "new" "最新收录" "words" "字数最多")}}
+<select name="{{$field}}">{{range $k,$v:=$options}}<option value="{{$k}}" {{if eq (s (index $.q $field)) $k}}selected{{end}}>{{$v}}</option>{{end}}</select>{{end}}
+<input name="tag" size="9" placeholder="标签" value="{{.q.tag}}"><button class="button">筛选</button><a href="/?source={{.q.source}}&q={{.q.q}}">清空条件</a></form></details>
+{{if .warning}}<p class="notice">{{.warning}}</p>{{end}}
+{{if and (eq .q.scope "all") .q.q}}<section class="panel"><h3>在线书源</h3>{{range .sources}}{{if .rules}}<div class="controls"><a href="/?source={{.id}}&q={{$.q.q}}">{{.name}} ↗</a><span data-remote="/remote/{{.id}}?q={{$.q.q}}">加载中…</span></div>{{end}}{{end}}</section>{{end}}
+{{if .chapterSearch}}{{range .hits}}<p><a class="text-button" href="/read/{{.id}}">{{.book}} · {{.title}}</a></p>{{else}}<p>未找到章节，正文搜索仅覆盖已缓存内容。</p>{{end}}{{else}}{{template "tiles" .}}{{end}}
+{{template "pages" .}}
+<div class="pages">{{if .prevBatch}}<a href="{{link .q "remote" .prevBatch}}">上一批</a>{{end}}{{if .nextBatch}}<a href="{{link .q "remote" .nextBatch}}">下一批</a>{{end}}</div>
+</section>{{end}}

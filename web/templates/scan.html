@@ -1,0 +1,61 @@
+{{define "progress"}}
+<div class="section-heading"><h3>自动扫描</h3><small class="facts">每 5 秒刷新进度</small></div>
+<div class="scan-grid">
+{{range .plans}}
+<article class="panel">
+<h3>{{.name}} <small>{{if not .online}}书源停用{{else if not .source_id}}未配置{{else if not .enabled}}已暂停{{else if ge .used .daily}}今日额度已用完{{else if lt .score 0}}暂缓访问{{else if and .started (not .finished)}}扫描中{{else}}已启用{{end}}</small></h3>
+{{if .source_id}}
+<p>本轮查看 {{.scanned}} 本 · 新增 {{.discovered}} 本 · 跟踪 {{.tracked}} 本</p>
+<progress value="{{.used}}" max="{{.daily}}"></progress>
+<div class="facts">今日请求 {{.used}} / {{.daily}} · 待处理及进行中 {{.pending}} 项</div>
+<div class="facts">上次结束 {{or .finished "—"}}{{if .enabled}} · 下次扫描 {{or .next_run "等待调度"}}{{end}}</div>
+{{if .pattern}}<div class="facts">编号进度 {{if gt .cursor .last_id}}已完成{{else}}下一个 {{.cursor}} / {{.last_id}}{{end}}</div>{{end}}
+{{if .error}}<p>{{.error}}</p>{{end}}
+{{end}}
+<div class="facts">共收录 {{.books}} 本 · 最近请求 {{or .last_check "暂无"}} · 成功 {{.successes}} · 失败 {{.failures}}{{if .last_check}} · 耗时 {{.latency}} 毫秒{{end}} {{.last_error}} {{if lt .score 0}}暂停至 {{.blocked_until}}{{end}}</div>
+<div class="facts">缺简介 {{.noIntro}} 本 · 缺字数 {{.noWords}} 本 · 缺状态 {{.noStatus}} 本 · 缺更新时间 {{.noTime}} 本</div>
+<div class="facts">书源评分 {{if lt .score 0}}暂不可用{{else}}{{.score}} / 100{{end}} · 平均发现延迟 {{if ne .lag nil}}{{.lag}} 分钟{{else}}暂无样本{{end}}</div>
+{{if .source_id}}<form method="post" class="controls" action="/manage/scan/{{.id}}">{{template "token" $}}
+{{if .enabled}}<button name="action" value="run" class="button secondary">立即扫描</button><button name="action" value="pause">暂停</button>
+{{else}}<button name="action" value="resume" class="button secondary">恢复扫描</button>{{end}}</form>{{end}}
+</article>{{else}}<p class="facts">请先导入书源规则。</p>{{end}}
+</div>
+{{if .gaps}}<div class="panel"><h3>疑似缺章</h3>{{range .gaps}}<p><a href="/books/{{.id}}">{{.title}}</a> · 章号跳过 {{.gaps}} 章，原站补发后自动收录</p>{{end}}</div>{{end}}
+<div class="section-heading"><h3>任务记录 <small>{{.total}} 项</small></h3><a class="text-button" href="#scan-settings">设置扫描计划</a></div>
+<div class="panel scan-jobs">
+{{range .tasks}}<form method="post" class="scan-job" action="/manage/task/{{.id}}">{{template "token" $}}
+<a href="/books/{{.novel_id}}">{{.title}}</a>
+<span class="facts">{{.source}} · {{or (index (dict "all" "全本" "catalogue" "目录" "failed" "补章" "auto" "自动采集") .mode) "预读"}}</span>
+<span class="scan-state {{.state}}">{{index (dict "queued" "等待中" "running" "进行中" "failed" "未完成" "done" "完成" "paused" "已暂停" "cancelled" "已取消") .state}}</span>
+<span>成功 {{.done}} · 失败 {{.failed}}</span>
+<div class="job-actions">
+{{if or (eq .state "running") (eq .state "queued")}}<button name="action" value="pause">暂停</button>{{end}}
+{{if or (eq .state "paused") (eq .state "failed")}}<button name="action" value="resume">继续或重试</button>{{end}}
+{{if and (ne .state "done") (ne .state "cancelled")}}<button name="action" value="cancel">{{if eq .mode "auto"}}停止跟踪{{else}}取消{{end}}</button>{{end}}{{if and (eq .mode "auto") .cancelled (eq .state "cancelled")}}<button name="action" value="track">重新跟踪</button>{{end}}</div>
+{{if or .error .retry_at}}<div class="facts job-error">{{.error}} {{if .retry_at}}重试时间 {{.retry_at}}{{end}}</div>{{end}}
+</form>{{else}}<p class="facts">还没有采集任务</p>{{end}}</div>{{template "pages" .}}
+
+{{end}}
+{{define "scan-settings"}}
+{{$p := .src.plan}}
+{{if .src.invalid}}<p>请先修正书源规则。</p>{{else}}
+<details class="scan-settings" {{if not $p}}open{{end}}><summary>自动扫描设置</summary>
+<form method="post" action="/manage/scan/{{.src.id}}">{{template "token" .}}
+<div class="controls">扫描栏目{{range .src.channels}}<label><input type="checkbox" name="channel" value="{{.id}}" {{if .checked}}checked{{end}}>{{.name}}</label>{{else}}暂无栏目，可按编号扫描{{end}}</div>
+<div class="controls">
+<label>每个栏目页数<input name="pages" type="number" min="1" max="10" required value="{{or $p.pages 1}}"></label>
+<label>扫描间隔（分钟）<input name="minutes" type="number" min="5" max="10080" required value="{{or $p.minutes 60}}"></label>
+<label>请求间隔（毫秒）<input name="interval" type="number" min="500" max="60000" required value="{{or $p.interval_ms 2000}}"></label>
+<label>每日请求上限<input name="daily" type="number" min="5" max="100000" required value="{{or $p.daily 200}}"></label>
+</div>
+<details {{if $p.pattern}}open{{end}}><summary>按编号扫描（可选）</summary>
+<div class="controls"><label>站内路径<input name="pattern" placeholder="/book/{id}/" value="{{or $p.pattern ""}}"></label>
+<label>起始编号<input type="number" name="first" min="1" value="{{or $p.first_id ""}}"></label>
+<label>结束编号<input type="number" name="last" min="1" value="{{or $p.last_id ""}}"></label></div>
+<p class="facts">每轮最多 10 个编号，扫完范围后停止探测新编号。已收录作品仍会检查更新。</p></details>
+<div class="controls"><label>正文保存<select name="download">
+<option value="none">只更新目录</option><option value="new" {{if eq $p.download "new"}}selected{{end}}>仅新增章节</option><option value="all" {{if eq $p.download "all"}}selected{{end}}>补齐全本</option>
+</select></label><button class="button" name="action" value="save" {{if not .src.enabled}}disabled{{end}}>保存并启用</button></div>
+<p class="facts">仅新增章节会为首次建立目录的书保存最新一章。已有目录只保存之后新增或补发的章节。实际请求间隔取书源规则、网站要求和此处设置中的最大值。</p>
+</form></details>{{end}}
+{{end}}

@@ -1,0 +1,25 @@
+{{define "lists"}}<div class="section-heading"><h2>书友书单</h2><a href="/personal">我的阅读</a></div>
+{{if .uid}}<form method="post" class="controls" action="/lists">{{template "token" $}}<input name="name" required placeholder="书单名称"><label><input type="checkbox" name="public" value="1">公开分享</label><button class="button">创建书单</button></form>
+{{else}}<button class="text-button" data-modal="account">登录后创建私人或公开书单</button>{{end}}
+{{range .lists}}{{$list:=.}}<article class="panel"><h3>{{.name}} <small class="facts">{{if .public}}公开{{else}}仅自己可见{{end}}</small></h3>
+{{range .books}}<div class="controls"><a href="/books/{{.id}}">{{.title}} · {{.author}}</a>{{if eq $.uid $list.user_id}}<form method="post" action="/books/{{.id}}/lists">{{template "token" $}}<input type="hidden" name="list" value="{{$list.id}}"><button class="text-button" name="remove" value="1">移出</button></form>{{end}}</div>
+{{else}}<p class="facts">通过书籍详情添加到书单。</p>{{end}}
+{{if eq $.uid .user_id}}<details><summary>管理书单</summary>
+<form method="post" class="controls" action="/lists/{{.id}}">{{template "token" $}}<input name="name" value="{{.name}}" required><label><input type="checkbox" name="public" value="1" {{if .public}}checked{{end}}>公开分享</label><button>保存</button></form>
+<form method="post" action="/lists/{{.id}}">{{template "token" $}}<input type="hidden" name="_method" value="DELETE"><button>删除书单</button></form></details>
+{{else}}{{template "report" (dict "kind" "book_list" "id" .id "csrf" $.csrf)}}{{end}}</article>
+{{else}}<div class="panel">还没有公开书单</div>{{end}}{{template "pages" .}}{{end}}
+{{define "author"}}<div class="section-heading"><h2>创作中心</h2><a href="/personal">返回我的阅读</a></div>
+<form method="post" action="/author" class="panel">{{template "token" $}}
+<input type="hidden" name="id" value="{{.draft.id}}"><h3>{{if .draft}}编辑草稿{{else}}写新章节{{end}}</h3>
+<div class="controls"><select name="novel_id"><option value="">创建新作品</option>{{range .works}}<option value="{{.id}}" {{if eq $.draft.novel_id .id}}selected{{end}}>续写 · {{.title}}</option>{{end}}</select>
+<input name="title" placeholder="新书名" value="{{.draft.title}}"><input name="author" placeholder="公开笔名" value="{{.draft.author}}"><input name="category" placeholder="作品分类" value="{{.draft.category}}"></div>
+<p class="facts">续写沿用原书资料。请仅提交本人创作或获授权发布的内容。</p>
+<div class="controls"><textarea name="intro" placeholder="新书简介">{{.draft.intro}}</textarea></div>
+<div class="controls"><input name="heading" required placeholder="章节名" value="{{.draft.heading}}"></div>
+<div class="controls"><textarea name="body" required rows="14" maxlength="50000" placeholder="章节正文">{{.draft.body}}</textarea></div>
+<div class="controls"><label><input type="checkbox" name="complete" value="1" {{if .draft.complete}}checked{{end}}>本章完结全书</label>
+<button class="button secondary">保存草稿</button><button class="button" name="submit" value="1">提交审核</button></div></form>
+<h3>我的稿件</h3>
+{{range .items}}<div class="controls">{{.title}} · {{.heading}} · {{index (dict "draft" "草稿" "pending" "审核中" "returned" "已退回" "published" "已发布") .state}} {{.reason}}
+{{if eq .state "published"}}<a class="text-button" href="/books/{{.novel_id}}">查看作品</a>{{else if ne .state "pending"}}<a href="/author?edit={{.id}}">编辑</a>{{end}}</div>{{end}}{{end}}
