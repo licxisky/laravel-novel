@@ -8,9 +8,9 @@ require (
 	github.com/mattn/go-sqlite3 v1.14.32
 	github.com/mozillazg/go-pinyin v0.21.0
 	github.com/temoto/robotstxt v1.1.2
-	golang.org/x/crypto v0.49.0
-	golang.org/x/net v0.52.0
-	golang.org/x/text v0.35.0
+	golang.org/x/crypto v0.51.0
+	golang.org/x/net v0.55.0
+	golang.org/x/text v0.37.0
 )
 
 require (
