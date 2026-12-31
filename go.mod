@@ -10,7 +10,7 @@ require (
 	github.com/temoto/robotstxt v1.1.2
 	golang.org/x/crypto v0.49.0
 	golang.org/x/net v0.52.0
-	golang.org/x/text v0.35.0
+	golang.org/x/text v0.39.0
 )
 
 require (
